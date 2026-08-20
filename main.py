@@ -1,8 +1,8 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import Base, engine, get_db
-from models import ProdutoDB
-from schemas import ProdutoCreate, ProdutoResponse
+from models import ProdutoDB, AlunoDB
+from schemas import ProdutoCreate, ProdutoResponse, AlunoCreate, AlunoResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 Base.metadata.create_all(bind=engine) # cria as tabelas, se ainda não existirem
@@ -28,6 +28,20 @@ def criar_produto(produto: ProdutoCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(novo_produto)
     return novo_produto
+
+#=================================aluno=================================#
+@app.get('/alunos', response_model=list[AlunoResponse])
+def listar_alunos(db: Session = Depends(get_db)):
+    return db.query(AlunoDB).all()
+
+@app.post('/alunos', response_model=AlunoResponse, status_code=201)
+def matricular_alunos(aluno: AlunoCreate, db: Session = Depends(get_db)):
+    novo_aluno = AlunoDB(**aluno.dict())
+    db.add(novo_aluno)
+    db.commit()
+    db.refresh(novo_aluno)
+    return novo_aluno
+
 
 
 # GET /produtos/{id} -> retorna um único produto pelo id
@@ -60,3 +74,38 @@ Session = Depends(get_db)):
     db.commit()
     db.refresh(produto)
     return produto
+
+#=================================aluno=================================#
+
+# GET /ALUNO/{id} -> retorna um único aluno pelo id
+@app.get('/alunos/{aluno_id}', response_model=AlunoResponse)
+def obter_aluno(aluno_id: int, db: Session = Depends(get_db)):
+    aluno = db.query(AlunoDB).filter(AlunoDB.id == aluno_id).first()
+    if aluno is None:
+        raise HTTPException(status_code=404, detail='Aluno não encontrado')
+    return aluno
+# GET /ALUNO/{id} -> retorna um único produto pelo id
+
+
+# DELETE /ALUNO/{id} -> remove um aluno do banco de dados
+@app.delete('/alunos/{aluno_id}', status_code=204)
+def remover_aluno(aluno_id: int, db: Session = Depends(get_db)):
+    aluno = db.query(AlunoDB).filter(AlunoDB.id == aluno_id).first()
+    if aluno is None:
+        raise HTTPException(status_code=404, detail='ALuno não encontrado')
+    db.delete(aluno)
+    db.commit()
+    
+@app.put('/ alunos/{aluno_id}', response_model=AlunoResponse)
+def atualizar_produto(produto_id: int, dados: AlunoCreate, db:
+Session = Depends(get_db)):
+    aluno = db.query(AlunoDB).filter(AlunoDB.id == produto_id).first()
+    if aluno is None:
+        raise HTTPException(status_code=404, detail='Aluno nãoencontrado')
+    aluno.nome = dados.nome
+    aluno.matricula = dados.matricula
+    aluno.curso = dados.curso
+    aluno.email = dados.email
+    db.commit()
+    db.refresh(aluno)
+    return aluno
