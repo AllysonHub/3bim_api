@@ -96,7 +96,7 @@ def remover_aluno(aluno_id: int, db: Session = Depends(get_db)):
     db.delete(aluno)
     db.commit()
     
-@app.put('/ alunos/{aluno_id}', response_model=AlunoResponse)
+@app.put('/alunos/{aluno_id}', response_model=AlunoResponse)
 def atualizar_produto(produto_id: int, dados: AlunoCreate, db:
 Session = Depends(get_db)):
     aluno = db.query(AlunoDB).filter(AlunoDB.id == produto_id).first()

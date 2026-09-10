@@ -1,31 +1,265 @@
 <!-- index.html -->
 <!DOCTYPE html>
-<html lang='pt-br'>
+<html lang="pt-br">
 
 <head>
-    <meta charset='UTF-8'>
-    <title>Produtos</title>
+    <meta charset="UTF-8">
+    <title>Relatório de Testes da API</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            color: #222;
+        }
+
+        #resultado {
+            margin-top: 20px;
+        }
+
+        .teste {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 5px solid #999;
+        }
+
+        .passou {
+            border-left-color: green;
+        }
+
+        .falhou {
+            border-left-color: red;
+        }
+
+        .resumo {
+            background: white;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+    </style>
 </head>
 
 <body>
-    <h1>Lista de Produtos</h1>
-    <ul id='lista-produtos'></ul>
+
+    <h1>Relatório de Testes da API</h1>
+
+    <div id="resultado"></div>
+
+    <div class="resumo" id="resumo">
+        Executando testes...
+    </div>
+
     <script>
-        fetch('http://127.0.0.1:8000/produtos')
-            .then(resposta => resposta.json())
-            .then(produtos => {
-                const lista = document.getElementById('lista-produtos');
-                produtos.forEach(produto => {
-                    const item = document.createElement('li');
-                    item.textContent =
-                        `${produto.nome} - R$ ${produto.preco} (qtd:
-${produto.quantidade})`;
-                    lista.appendChild(item);
-                });
-            })
-            .catch(erro => console.error('Erro ao buscar produtos:',
-                erro));
+
+        const API = 'http://127.0.0.1:8000';
+
+        const resultado = document.getElementById('resultado');
+        const resumo = document.getElementById('resumo');
+
+        let testesPassaram = 0;
+        let testesFalharam = 0;
+
+
+        async function executarTeste(nome, metodo, rota, dados, statusEsperado) {
+
+            try {
+
+                const opcoes = {
+                    method: metodo,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+
+                if (dados) {
+                    opcoes.body = JSON.stringify(dados);
+                }
+
+                const resposta = await fetch(API + rota, opcoes);
+
+                const passou = resposta.status === statusEsperado;
+
+                if (passou) {
+                    testesPassaram++;
+                } else {
+                    testesFalharam++;
+                }
+
+                const div = document.createElement('div');
+
+                div.className = 'teste ' + (passou ? 'passou' : 'falhou');
+
+                div.innerHTML = `
+                    <strong>${passou ? '✅ PASSOU' : '❌ FALHOU'}</strong>
+                    <br>
+                    Teste: ${nome}
+                    <br>
+                    Método: ${metodo}
+                    <br>
+                    Rota: ${rota}
+                    <br>
+                    Status esperado: ${statusEsperado}
+                    <br>
+                    Status recebido: ${resposta.status}
+                `;
+
+                resultado.appendChild(div);
+
+            } catch (erro) {
+
+                testesFalharam++;
+
+                const div = document.createElement('div');
+
+                div.className = 'teste falhou';
+
+                div.innerHTML = `
+                    <strong>❌ FALHOU</strong>
+                    <br>
+                    Teste: ${nome}
+                    <br>
+                    Método: ${metodo}
+                    <br>
+                    Rota: ${rota}
+                    <br>
+                    Erro: ${erro}
+                `;
+
+                resultado.appendChild(div);
+            }
+        }
+
+
+        async function executarTestes() {
+
+            // ================= PRODUTOS =================
+
+            await executarTeste(
+                'Listar produtos',
+                'GET',
+                '/produtos',
+                null,
+                200
+            );
+
+            await executarTeste(
+                'Criar produto',
+                'POST',
+                '/produtos',
+                {
+                    nome: 'Produto Teste',
+                    preco: 100,
+                    quantidade: 10
+                },
+                201
+            );
+
+            await executarTeste(
+                'Obter produto',
+                'GET',
+                '/produtos/1',
+                null,
+                200
+            );
+
+            await executarTeste(
+                'Remover produto',
+                'DELETE',
+                '/produtos/1',
+                null,
+                204
+            );
+
+            await executarTeste(
+                'Atualizar produto',
+                'PUT',
+                '/produtos/1',
+                {
+                    nome: 'Produto Atualizado',
+                    preco: 150,
+                    quantidade: 20
+                },
+                200
+            );
+
+
+            // ================= ALUNOS =================
+
+            await executarTeste(
+                'Listar alunos',
+                'GET',
+                '/alunos',
+                null,
+                200
+            );
+
+            await executarTeste(
+                'Matricular aluno',
+                'POST',
+                '/alunos',
+                {
+                    nome: 'Aluno Teste',
+                    matricula: 123456,
+                    curso: 'Informática',
+                    email: 'aluno@email.com'
+                },
+                201
+            );
+
+            await executarTeste(
+                'Obter aluno',
+                'GET',
+                '/alunos/1',
+                null,
+                200
+            );
+
+            await executarTeste(
+                'Remover aluno',
+                'DELETE',
+                '/alunos/1',
+                null,
+                204
+            );
+
+            await executarTeste(
+                'Atualizar aluno',
+                'PUT',
+                '/alunos/1',
+                {
+                    nome: 'Aluno Atualizado',
+                    matricula: 999999,
+                    curso: 'Informática',
+                    email: 'atualizado@email.com'
+                },
+                200
+            );
+
+
+            resumo.innerHTML = `
+                <strong>Resultado final</strong>
+                <br><br>
+                ✅ Testes que passaram: ${testesPassaram}
+                <br>
+                ❌ Testes que falharam: ${testesFalharam}
+                <br><br>
+                Total de testes: ${testesPassaram + testesFalharam}
+            `;
+        }
+
+
+        executarTestes();
+
     </script>
+
 </body>
 
 </html>
